@@ -41,12 +41,12 @@ spec:
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef: # данные берутся из секрета(tasks-postgres-secret.yaml)
-                  name: postgres-credentials
+                  name: tasks-postgres-credentials
                   key: POSTGRES_USER
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: postgres-credentials
+                  name: tasks-postgres-credentials
                   key: POSTGRES_PASSWORD
 #            - name: SPRING_DATASOURCE_URL
 #              value: "jdbc:postgresql://postgres:5432/tasksdb"

@@ -1,7 +1,9 @@
 spring:
   kafka:
     # Общие настройки подключения брокера
-    bootstrap-servers: ${KAFKA_SERVERS:kafka-service:9092} # Указываем адрес K8s-сервиса Кафки и её порт
+    # Указываем адрес K8s-сервиса Кафки и её порт
+    bootstrap-servers: ${KAFKA_SERVERS:kafka-service.default.svc.cluster.local:9092}
+
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer

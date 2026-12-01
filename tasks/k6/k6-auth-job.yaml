@@ -48,7 +48,7 @@ data:
         const res = http.post(KC_URL, {
             grant_type: 'client_credentials',
             client_id: 'k6-client',
-            client_secret: 'dH9IuAcbLsDrJRKAAAmvUXC7JgdtB3Dy', //keycloak/clients/cridentials/Client Secret
+            client_secret: '5PgBYn9IUyqOZEJKDlfizWSwj5pYxRh7', //keycloak/clients/cridentials/Client Secret
         });
         
         check(res, {'got token': (r) => r.status === 200});

@@ -1,10 +1,10 @@
 spring:
   application:
-    name: users
-  mongodb:
-    uri: ${MONGO_URI:mongodb://localhost:27017/usersdb}
+    name: users-service
+#  mongodb:
+#    uri: ${MONGO_URI:mongodb://localhost:27017/usersdb}
   kafka:
-    bootstrap-servers: ${KAFKA_SERVERS:kafka-service:9092}
+    bootstrap-servers: ${KAFKA_SERVERS:kafka-service.default.svc.cluster.local:9092}
     consumer:
 
       # КОНФИГИ ДЛЯ НАДЕЖНОСТИ:
@@ -14,11 +14,11 @@ spring:
       # Читаем топик с самого начала при первом запуске группы
       # Что делать, если нет сохраненного смещения (offset):
       # earliest — читать топик с самого начала
-      auto-offset-reset: earliest
+      auto-offset-reset: latest
       # ---
 
       # Уникальный идентификатор группы потребителей
-      group-id: users-group
+      group-id: users-service-group # группа для топика из @KafkaListener(topics = "tasks-events", groupId = "task-processor")
 
       # Настройки десериализации (Ключ — строка, Значение — JSON)
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -26,17 +26,46 @@ spring:
 
       properties:
         # Доверенные пакеты для JSON-десериализатора (важно для безопасности).
-        # В значении "*" разрешает десериализацию любых классов. Можно указать конкретный пакет, например: "com.example.dto.*"
-        spring.json.trusted.packages: "*"
-        spring.json.use.type.headers: false
+        # В значении "*" разрешает десериализацию любых классов. Можно указать
+        # конкретный пакет, например: "com.example.dto.*"
+        spring.json.trusted.packages: "*" #-> или dev.folomkin.* - проверить
+
+        # В объекте, приходящем из кафки, указан адрес объекта относительно
+        # продюсера. Передается в __TypeId_.
+        # Так как объект в users-service расположен относительно этого сервиса.
+        # По умолчанию
+        # spring.json.value.default.type: "dev.folomkin.users.event.TaskEvent"
+        # игнорируется. Но
+        spring.json.use.type.headers: false   # ← игнорирует __TypeId__
         # Явно указываем консюмеру, в какой класс превращать входящий JSON
         spring.json.value.default.type: "dev.folomkin.users.event.TaskEvent"
+
+
+# Spring Kafka producer (tasks-service) при отправке JSON-сообщения
+# автоматически добавляет в заголовки Kafka-сообщения:
+# __TypeId__ = dev.folomkin.tasks.event.TaskEvent
+# Это — полное имя класса из tasks-service, где создан объект TaskEvent.
+# Producer не знает ничего про users-service и его пакет users.event. Он просто пишет свой класс.
+# Consumer (users-service) при чтении видит __TypeId__ = dev.folomkin.tasks.event.TaskEvent
+# и пытается загрузить этот класс.
+# У него в classpath есть только dev.folomkin.users.event.TaskEvent → ClassNotFoundException.
+# Ваш spring.json.value.default.type игнорируется, потому что __TypeId__
+# есть в сообщении — он приоритетнее дефолта.
+
+
 
     # ДЛЯ НАДЕЖНОСТИ:
     # Включаем ручной режим подтверждения (Manual Immediate)
     # Теперь Кафка передвинет указатель только тогда, когда наш Java-код сам скажет: "Я всё обработал!"
     listener:
       ack-mode: manual_immediate # Соответствует ручному подтверждению в коде листенера
+#      @KafkaListener(topics = "tasks-events",groupId = "task-processor")
+#      public void consumeTaskEvent(TaskEvent event,  Acknowledgment acknowledgment) {
+#         Acknowledgment не работает без manual ack mode
+#         Acknowledgment работает только если настроен ack-mode:  manual или manual_immediate:
+#      поэтому spring.kafka.listener.ack-mode: manual_immediate   # ← обязательно
+# }
+      observation-enabled: true #-> Включение трейса через Kafka
 
 server:
   port: 8092
@@ -44,3 +73,37 @@ logging:
   level:
     org.springframework.kafka: INFO
     org.apache.kafka: INFO
+
+management:
+  endpoints: # Открыть эндпоинты (health, info, metrics, env и др.)
+    web:
+      exposure:
+        include: health,info,metrics,threaddump,prometheus,env,configprops,circuitbreakers,circuitbreakerevents,retries,ratelimiters,bulkheads
+  metrics:
+    tags:
+      application: ${spring.application.name}   # метка для фильтрации в Grafana
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true # Включить публикацию гистограмм для HTTP-запросов
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+        histogram-flavor: server # Использовать нативный формат Prometheus (с бакетами)
+  endpoint:
+    env:
+      show-values: always
+    health:
+      show-details: always # Показывать подробную информацию о состоянии здоровья (всегда, а не только при ошибке)
+      probes:
+        enabled: true # Пробы Liveness и Readiness (в Spring Boot 4 включены по умолчанию, но можно управлять явно)
+  # Пример выделения Actuator на отдельный порт для безопасности (опционально)
+  # management.server.port=9001
+
+
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: http://tracing.istio-system.svc.cluster.local:4317

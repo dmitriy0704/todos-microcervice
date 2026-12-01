@@ -19,7 +19,7 @@ public class TaskEventProducer {
     }
 
     // Имя топика, куда отправляем сообщения
-    private static final String TOPIC = "tasks-topic";
+    private static final String TOPIC = "tasks-events";
 
 
     public void sendTaskCreatedEvent(TaskEvent taskEvent) {

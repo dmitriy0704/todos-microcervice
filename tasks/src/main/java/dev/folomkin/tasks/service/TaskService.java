@@ -1,6 +1,7 @@
 package dev.folomkin.tasks.service;
 
 import dev.folomkin.tasks.entity.Tasks;
+import dev.folomkin.tasks.event.TaskEvent;
 import dev.folomkin.tasks.exception.ServiceUnavailableException;
 import dev.folomkin.tasks.repository.TaskRepository;
 import io.github.resilience4j.bulkhead.BulkheadFullException;
@@ -51,32 +52,34 @@ public class TaskService {
     public void deleteTasks(Long taskId) {
         taskRepository.deleteById(taskId);
     }
-
     //-> считает ошибки; если их больше 50% за последние 10 вызовов — размыкает цепь,
     // если цепь разомкнута или все попытки провалились — вызывается fallbackCreateTas.
-//    @Retry(name = "postgres") - опасно для POST - возможны дубликаты
+    // @Retry(name = "postgres") - опасно для POST - возможны дубликаты
     //-> перехватывает вызов и повторяет его до 3 раз при ошибке
     //-> Реализация паттерна Автоматический выключатель
     // Fallback — вызывается, когда цепь разомкнута или все попытки исчерпаны
-//#-> уберем для теста: @CircuitBreaker(name = "postgres", fallbackMethod = "fallbackCreateTask")
+    //#-> уберем для теста: @CircuitBreaker(name = "postgres", fallbackMethod = "fallbackCreateTask")
     //-> Bulkhead: ограничивает количество одновременных запросов
     //#-> уберем для теста: @Bulkhead(name = "postgres")
     //-> убираем fallback, чтобы fail-increment не запускался дважды
     //-> @TimeLimiter(name = "mongoDb") //-> прерывает вызов, если он длится дольше 3 секунд. Для асинхронных методов
     //-> @RateLimiter(name = "mongoDb") - ограничение количества запросов, уточнить от кого
     public Tasks createTask(Tasks task) {
-        Tasks savedTask = taskRepository.save(task);
-        tasksCreated.increment();   // ← +1 при успехе
-        return savedTask;
-//        Tasks t = taskRepository.save(task);
-//        producer.sendTaskCreatedEvent( //-> отправка сообщения в Kafka
-//                new TaskEvent(
-//                        task.getId(),
-//                        task.getTitle(),
-//                        "USER abc123",
-//                        "CREATED")
-//        );
-//        return t;
+        //-> Сохранение сообщения в БД
+//        Tasks savedTask = taskRepository.save(task);
+//        tasksCreated.increment();   // ← +1 при успехе
+//        return savedTask;
+
+        //-> Сохранение сообщения в БД и в Kafka
+        Tasks t = taskRepository.save(task);
+        producer.sendTaskCreatedEvent( //-> отправка сообщения в Kafka
+                new TaskEvent(
+                        task.getId(),
+                        task.getTitle(),
+                        "USER abc123",
+                        "CREATED")
+        );
+        return t;
     }
 
     /**

@@ -17,9 +17,9 @@ spring:
   kafka:
     # -> Для нагрузочного тестирования пока отключим кафку:
     listener:
-      auto-startup: false # Не запускать @KafkaListener при старте
+      auto-startup: true # Не запускать @KafkaListener при старте: false
     admin:
-      auto-create: false  # Не пытаться создавать топики и проверять кластер при старте
+      auto-create: true  # Не пытаться создавать топики и проверять кластер при старте: false
     # Общие настройки подключения брокера в config/kafka.yaml. Подключается spring.config.import
 
     template:

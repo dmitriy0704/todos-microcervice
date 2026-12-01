@@ -35,6 +35,10 @@ spec:
           ports:
             - containerPort: 9092
           env:
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: "PLAINTEXT://kafka-service:9092"   # ← должно совпадать с Service
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: "PLAINTEXT"
             - name: KAFKA_NODE_ID
               value: "1"
             - name: KAFKA_PROCESS_ROLES
@@ -43,8 +47,6 @@ spec:
               value: "1@localhost:9093"
             - name: KAFKA_LISTENERS
               value: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
-            - name: KAFKA_ADVERTISED_LISTENERS
-              value: "PLAINTEXT://kafka-service:9092"
             - name: KAFKA_CONTROLLER_LISTENER_NAMES
               value: "CONTROLLER"
             - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
@@ -62,9 +64,9 @@ spec:
             # Для надежности:
             # Количество синхронных копий топика, необходимых для подтверждения записи
             - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
-              value: "1"  # (На проде: "3")
+              value: "1"  # ← для single-node, (На проде: "3")
             - name: KAFKA_OFFSETS_TOPIC_MIN_ISR
               value: "1" # (На проде: "2" — запись успешна, только если подтвердили 2 ноды из 3)
-              # Автоматическое создание топиков (лучше выключить, чтобы контролировать структуру)
+              # Автоматическое создание топиков на проде (лучше выключить, чтобы контролировать структуру)
             - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
-              value: "false"
+              value: "true"

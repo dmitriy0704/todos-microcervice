@@ -3,6 +3,7 @@ package dev.folomkin.users.service;
 
 import dev.folomkin.users.event.TaskEvent;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Service;
@@ -11,23 +12,28 @@ import org.springframework.stereotype.Service;
 @Service
 public class TaskEventConsumer {
 
-    @KafkaListener(
-            topics = "tasks-events",
-            groupId = "task-processor"
-    )
-    public void consumeTaskEvent(TaskEvent event,  Acknowledgment acknowledgment) {
+    @KafkaListener(topics = "tasks-events")
+    public void consumeTaskEvent(TaskEvent event, Acknowledgment acknowledgment) {
+        // Acknowledgment не работает без manual ack mode
+        // Acknowledgment работает только если настроен ack-mode: manual или manual_immediate:
+        // spring.kafka.listener.ack-mode: manual_immediate   # ← обязательно
         try {
-            log.info("🚀 Обработка сообщения из Кафки: {}", event.getTaskId());
+            log.info("🚀 Обработка сообщения из Кафки: taskId={}, title={}",
+                    event.getTaskId(), event.getTitle());
 
             // Тут ваша бизнес-логика (запись в БД, логика и т.д.)
+            // TODO: бизнес-логика (например, отправить email, обновить read-model)
 
             // СТРОГО В САМОМ КОНЦЕ: Если код дошел сюда без ошибок,
             // мы вежливо говорим Кафке: "Я всё успешно сделал, сдвигай указатель!"
             acknowledgment.acknowledge();
         } catch (Exception e) {
-            log.error("Ошибка при обработке сообщения. Указатель НЕ сдвигается, попробуем позже: ", e);
+            log.error("Ошибка обработки сообщения taskId={}, пропускаем. " +
+                    "Указатель НЕ сдвигается, попробуем позже: ", event.getTaskId(), e);
             // Мы НЕ вызываем acknowledgment.acknowledge().
             // При следующем перезапуске под снова получит это сообщение и попытается обработать его еще раз.
+
+
         }
     }
 
@@ -42,7 +48,6 @@ public class TaskEventConsumer {
 //                message, key, partition, offset);
 //    }
 }
-
 
 
 // ----------------------

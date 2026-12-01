@@ -33,6 +33,12 @@
    • Откройте созданный клиент k6-client -> перейдите на вкладку Credentials.
    • Скопируйте значение Client secret — оно понадобится в скрипте k6.
 
+Если возникает ошибка 401 статус с ошибкой Jwt verification fails,
+ключ закешировался в istio-ingresgateway
+```shell
+kubectl rollout restart deployment/istio-ingressgateway -n istio-system
+```
+
 Шаг 2. Применение манифестов в Istio
 
 Теперь, когда loadtest создан и его эндпоинты активны, примените политики в

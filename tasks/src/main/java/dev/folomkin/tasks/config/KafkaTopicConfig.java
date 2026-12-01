@@ -11,7 +11,7 @@ public class KafkaTopicConfig {
     // Конфиг был добавлен на подозрение, что не создается топик.
     @Bean
     public NewTopic tasksTopic() {
-        return TopicBuilder.name("tasks-topic")
+        return TopicBuilder.name("tasks-events")
                 .partitions(3) // Делим на 3 части для будущего масштабирования
                 .replicas(1)   // В Minikube у нас одна нода, поэтому реплика 1
                 .build();

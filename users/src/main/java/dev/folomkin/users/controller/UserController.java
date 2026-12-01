@@ -19,18 +19,18 @@ public class UserController {
 
     @GetMapping
     public List<User> getAllTasks() {
-        return service.getAllTasks();
+        return service.getAllUsers();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<User> getTaskById(@PathVariable String id) {
-        return service.getTaskById(id)
+        return service.getUserById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     public User createTask(@RequestBody User tasks) {
-        return service.createTask(tasks);
+        return service.createUser(tasks);
     }
 }

@@ -18,16 +18,16 @@ public class UserService {
         this.repository = repository;
     }
 
-    public List<User> getAllTasks() {
+    public List<User> getAllUsers() {
         return repository.findAll();
     }
 
-    public Optional<User> getTaskById(String id) {
+    public Optional<User> getUserById(String id) {
         return repository.findById(id);
     }
 
-    public User createTask(User task) {
+    public User createUser(User user) {
         log.info("СОЗДАНИЕ ПОЛЬЗОВАТЕЛЯ!");
-        return repository.save(task);
+        return repository.save(user);
     }
 }

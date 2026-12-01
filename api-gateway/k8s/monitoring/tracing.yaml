@@ -1,0 +1,12 @@
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+spec:
+  meshConfig:
+    enableTracing: true
+    defaultConfig:
+      tracing: {} # Отключаем legacy-настройки
+    extensionProviders:
+      - name: jaeger
+        opentelemetry:
+          service: tracing.istio-system.svc.cluster.local # Название сервиса Jaeger
+          port: 4317
