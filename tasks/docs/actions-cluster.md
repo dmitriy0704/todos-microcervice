@@ -77,3 +77,13 @@ docker pause microservices-control-plane
 
 Для снятия с паузы используйте `docker unpause microservices-control-plane`
 
+
+## Управление образом
+
+````shell
+cd tasks-service
+./mvnw clean package -DskipTests
+docker build --no-cache -t myorg/tasks-service:1.2 .
+kind load docker-image myorg/tasks-service:1.2 --name tasks-cluster
+kubectl set image deploy/tasks-service tasks-service=myorg/tasks-service:1.2
+````

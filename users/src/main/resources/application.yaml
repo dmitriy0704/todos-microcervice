@@ -1,8 +1,8 @@
 spring:
   application:
     name: users-service
-#  mongodb:
-#    uri: ${MONGO_URI:mongodb://localhost:27017/usersdb}
+  #  mongodb:
+  #    uri: ${MONGO_URI:mongodb://localhost:27017/usersdb}
   kafka:
     bootstrap-servers: ${KAFKA_SERVERS:kafka-service.default.svc.cluster.local:9092}
     consumer:
@@ -41,16 +41,16 @@ spring:
         spring.json.value.default.type: "dev.folomkin.users.event.TaskEvent"
 
 
-# Spring Kafka producer (tasks-service) при отправке JSON-сообщения
-# автоматически добавляет в заголовки Kafka-сообщения:
-# __TypeId__ = dev.folomkin.tasks.event.TaskEvent
-# Это — полное имя класса из tasks-service, где создан объект TaskEvent.
-# Producer не знает ничего про users-service и его пакет users.event. Он просто пишет свой класс.
-# Consumer (users-service) при чтении видит __TypeId__ = dev.folomkin.tasks.event.TaskEvent
-# и пытается загрузить этот класс.
-# У него в classpath есть только dev.folomkin.users.event.TaskEvent → ClassNotFoundException.
-# Ваш spring.json.value.default.type игнорируется, потому что __TypeId__
-# есть в сообщении — он приоритетнее дефолта.
+    # Spring Kafka producer (tasks-service) при отправке JSON-сообщения
+    # автоматически добавляет в заголовки Kafka-сообщения:
+    # __TypeId__ = dev.folomkin.tasks.event.TaskEvent
+    # Это — полное имя класса из tasks-service, где создан объект TaskEvent.
+    # Producer не знает ничего про users-service и его пакет users.event. Он просто пишет свой класс.
+    # Consumer (users-service) при чтении видит __TypeId__ = dev.folomkin.tasks.event.TaskEvent
+    # и пытается загрузить этот класс.
+    # У него в classpath есть только dev.folomkin.users.event.TaskEvent → ClassNotFoundException.
+    # Ваш spring.json.value.default.type игнорируется, потому что __TypeId__
+    # есть в сообщении — он приоритетнее дефолта.
 
 
 
@@ -59,21 +59,26 @@ spring:
     # Теперь Кафка передвинет указатель только тогда, когда наш Java-код сам скажет: "Я всё обработал!"
     listener:
       ack-mode: manual_immediate # Соответствует ручному подтверждению в коде листенера
-#      @KafkaListener(topics = "tasks-events",groupId = "task-processor")
-#      public void consumeTaskEvent(TaskEvent event,  Acknowledgment acknowledgment) {
-#         Acknowledgment не работает без manual ack mode
-#         Acknowledgment работает только если настроен ack-mode:  manual или manual_immediate:
-#      поэтому spring.kafka.listener.ack-mode: manual_immediate   # ← обязательно
-# }
+      #      @KafkaListener(topics = "tasks-events",groupId = "task-processor")
+      #      public void consumeTaskEvent(TaskEvent event,  Acknowledgment acknowledgment) {
+      #         Acknowledgment не работает без manual ack mode
+      #         Acknowledgment работает только если настроен ack-mode:  manual или manual_immediate:
+      #      поэтому spring.kafka.listener.ack-mode: manual_immediate   # ← обязательно
+      # }
       observation-enabled: true #-> Включение трейса через Kafka
 
 server:
   port: 8092
+
+# ЛОГИРОВАНИЕ:
 logging:
   level:
-    org.springframework.kafka: INFO
     org.apache.kafka: INFO
+    io.micrometer.tracing: DEBUG
+    org.springframework.kafka: INFO # Или DEBUG
+    io.micrometer.observation: DEBUG
 
+# Наблюдение
 management:
   endpoints: # Открыть эндпоинты (health, info, metrics, env и др.)
     web:
@@ -100,10 +105,18 @@ management:
   # Пример выделения Actuator на отдельный порт для безопасности (опционально)
   # management.server.port=9001
 
-
   tracing:
     sampling:
       probability: 1.0
+    export:
+      enabled: true
   otlp:
+    metrics:
+      export:
+        enabled: false
+  opentelemetry:
     tracing:
-      endpoint: http://tracing.istio-system.svc.cluster.local:4317
+      export:
+        otlp:
+          endpoint: http://tracing.istio-system.svc.cluster.local:4318/v1/traces
+

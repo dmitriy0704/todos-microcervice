@@ -78,18 +78,31 @@ management:
       show-details: always # Показывать подробную информацию о состоянии здоровья (всегда, а не только при ошибке)
       probes:
         enabled: true # Пробы Liveness и Readiness (в Spring Boot 4 включены по умолчанию, но можно управлять явно)
+  tracing:
+    sampling:
+      probability: 1.0 #  Означает, что вы хотите записывать каждый запрос (100% семплирование). Если поставить 0.1, то только 10% запросов будут создавать трейсы.
+    export:
+      enabled: true # Это ключевой переключатель в Spring Boot 4, который разрешает отправку трейсов.
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://tracing.istio-system.svc.cluster.local:4318/v1/traces # Указывает, куда отправлять данные. Вы указали HTTP-порт 4318 и путь /v1/traces, что соответствует протоколу OTLP over HTTP
+
   # Пример выделения Actuator на отдельный порт для безопасности (опционально)
   # management.server.port=9001
 
-  tracing:
-    sampling:
-      probability: 1.0
-  otlp:
-    tracing:
-      endpoint: http://tracing.istio-system.svc.cluster.local:4317
 
 # ЛОГИРОВАНИЕ:
-#  level:
+logging:
+  level:
+    io.micrometer.tracing: DEBUG
+    org.springframework.kafka: DEBUG
+    io.micrometer.observation: DEBUG
 #    org.springframework.cloud.config: DEBUG
 #    org.springframework.boot.context.config: DEBUG
 
