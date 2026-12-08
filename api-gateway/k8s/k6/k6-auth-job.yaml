@@ -55,7 +55,6 @@ data:
         return {token: res.json('access_token')};
     }
     
-    
     export default function (data) {
         const url = `${BASE_URL}/tasks/create`;
             
@@ -72,8 +71,6 @@ data:
             description: `NEW task-${__VU}-${__ITER}`,
             completed: true
         });
-        
-     
         
         // Отправляем POST-запрос
         const res = http.post(url, payload, params);

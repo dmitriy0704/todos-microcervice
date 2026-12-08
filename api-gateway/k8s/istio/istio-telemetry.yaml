@@ -1,0 +1,10 @@
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: mesh-default
+  namespace: istio-system
+spec:
+  tracing:
+    - providers:
+        - name: jaeger # имя вашего extensionProvider
+      randomSamplingPercentage: 1.0 # 10.0 - 10% запросов будут трассироваться, но пока для теста - 1%

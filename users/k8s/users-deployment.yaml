@@ -15,7 +15,7 @@ spec:
       containers:
         - name: users-service
           # ⚠️ Локальный образ, который мы соберем внутри окружения Minikube
-          image: myorg/users-service:1.9
+          image: myorg/users-service:1.11
           imagePullPolicy: Never # Говорим K8s не искать образ в Docker Hub
           ports:
             - containerPort: 8092

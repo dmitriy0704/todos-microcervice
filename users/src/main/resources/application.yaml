@@ -107,7 +107,7 @@ management:
 
   tracing:
     sampling:
-      probability: 1.0
+      probability: 0.01
     export:
       enabled: true
   otlp:

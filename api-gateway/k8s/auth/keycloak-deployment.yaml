@@ -36,9 +36,9 @@ spec:
               value: "keycloak"
             - name: KC_DB_PASSWORD
               value: "keycloak"
-            - name: KC_HTTP_ENABLED
+            - name: KC_HTTP_ENABLED # разрешает Keycloak принимать обычный HTTP-трафик.
               value: "true"
-            - name: KC_HOSTNAME_STRICT
+            - name: KC_HOSTNAME_STRICT #  отключает строгую привязку к конкретному HTTPS-домену, что избавляет от бесконечных редиректов и проблем с загрузкой статики/скриптов в админке при локальном доступе через Ingress.
               value: "false"
             - name: KC_HEALTH_ENABLED
               value: "true"
